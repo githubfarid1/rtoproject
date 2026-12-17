@@ -17,10 +17,7 @@ from threading import Lock
 import time
 import random
 
-
-# Lock for thread-safe workbook access
 save_lock = Lock()
-
 # Define a list of user agents to randomize requests and avoid blocking
 user_agents = [
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 Edg/122.0.0.0',
@@ -110,8 +107,7 @@ headers = {
     'x-requested-with': 'XMLHttpRequest',
 }
 
-def parse(fileoutput):
-
+def parse(fileoutput, proxies):
     orgidlist = []
     for page in range(1, 100):
         params = {
@@ -136,6 +132,7 @@ def parse(fileoutput):
             headers=headers,
             data=data,
         )
+        breakpoint()
         alldata = json.loads(res1.text)['data']
         
         if len(alldata) == 0:
@@ -170,9 +167,9 @@ def parse(fileoutput):
                 try:
                     headers['user-agent'] = random.choice(user_agents)
                     if method == 'GET':
-                        response = requests.get(url, cookies=cookies, headers=headers, params=params, timeout=timeout)
+                        response = requests.get(url, cookies=cookies, headers=headers, params=params, timeout=timeout, proxies=proxies)
                     else:
-                        response = requests.post(url, cookies=cookies, headers=headers, params=params, data=data, timeout=timeout)
+                        response = requests.post(url, cookies=cookies, headers=headers, params=params, data=data, timeout=timeout, proxies=proxies)
                     response.raise_for_status()
                     return response
                 except (SSLError, ConnectionError, RemoteDisconnected, requests.Timeout) as e:
@@ -903,16 +900,24 @@ def parse(fileoutput):
 def main():
     parser = argparse.ArgumentParser(description="RTO Scraper")
     parser.add_argument('-o', '--output', type=str, help="File Input")
+    parser.add_argument('-p', '--proxy', type=str,help="Proxy")
+
     args = parser.parse_args()
     if not args.output:
-        print('use: python rtoscraper.py -o <filename>')
+        print('use: python rtoscraper_main.py -o <filename> -p [proxy]')
         exit()
 
     if args.output[-5:] != '.xlsx':
         print('File output have to XLSX file')
         exit()
-
-    parse(fileoutput=args.output)
+    proxies = False
+    if args.proxy:
+        proxy = str(args.proxy)
+        proxies = {
+            "http":proxy,
+            "https": proxy
+        }
+    parse(fileoutput=args.output, proxies=proxies)
 
     
 if __name__ == '__main__':
